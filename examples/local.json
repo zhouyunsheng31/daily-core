@@ -1,0 +1,4 @@
+{
+  "plugins": ["./static.js"],
+  "apps": [{ "id": "hello", "type": "html", "file": "examples/hello.html" }]
+}

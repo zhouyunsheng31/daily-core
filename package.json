@@ -1,0 +1,16 @@
+{
+  "name": "daily-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A composable Cordis microkernel for Daily distributions",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.19" },
+  "exports": "./src/index.js",
+  "scripts": {
+    "start": "node src/cli.js",
+    "demo": "node src/cli.js examples/daily.json open sample",
+    "test": "node --test"
+  },
+  "dependencies": { "cordis": "4.0.0-rc.15" }
+}

@@ -1,0 +1,7 @@
+{
+  "plugins": ["./web.js"],
+  "apps": [
+    { "id": "sample", "type": "web", "url": "https://example.org" },
+    { "id": "local-harness", "type": "web", "url": "http://127.0.0.1:3080" }
+  ]
+}
