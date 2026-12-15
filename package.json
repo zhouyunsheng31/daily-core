@@ -1,16 +1,30 @@
 {
   "name": "daily-core",
-  "version": "0.1.0",
-  "private": true,
-  "description": "A composable Cordis microkernel for Daily distributions",
+  "version": "0.2.0",
+  "description": "Daily Core — 源码内嵌 Cordis 4 与配套插件的应用骨架",
   "type": "module",
+  "private": true,
   "license": "MIT",
-  "engines": { "node": ">=22.19" },
-  "exports": "./src/index.js",
-  "scripts": {
-    "start": "node src/cli.js",
-    "demo": "node src/cli.js examples/daily.json open sample",
-    "test": "node --test"
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
   },
-  "dependencies": { "cordis": "4.0.0-rc.15" }
+  "scripts": {
+    "start": "node src/main.js",
+    "dev": "node --watch src/main.js",
+    "test": "node --test test/smoke.test.js"
+  },
+  "dependencies": {
+    "@cordisjs/fs": "file:vendor/fs",
+    "@cordisjs/fs-node": "file:vendor/fs-node",
+    "@cordisjs/group": "file:vendor/group",
+    "@cordisjs/hmr": "file:vendor/hmr",
+    "@cordisjs/http": "file:vendor/http",
+    "@cordisjs/include": "file:vendor/include",
+    "@cordisjs/server": "file:vendor/server",
+    "@cordisjs/spec": "file:vendor/spec",
+    "@cordisjs/timer": "file:vendor/timer",
+    "cordis": "file:vendor/cordis",
+    "node-addon-require-builtin": "^0.1.0",
+    "undici": "^7.0.0"
+  }
 }

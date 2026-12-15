@@ -1,0 +1,8 @@
+# 测试用配置树（放在仓库根目录，保证相对路径稳定）
+- id: timer
+  name: '@cordisjs/timer'
+
+- id: hello
+  name: './plugins/hello.js'
+  config:
+    greeting: Cheems

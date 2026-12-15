@@ -1,58 +1,83 @@
-# Daily Core · 0.1.0
+# Daily Core · 0.2.0
 
-以 Cordis 为基础的开源微内核。空系统可以独立启动。应用由插件接入，已有项目无需实现插件接口。
+基于 [Cordis 4](https://github.com/cordiverse/cordis) 的应用骨架：空配置可以启动，一切功能由插件提供。
 
-[整体设计、两种发行方式与委托市场](docs/architecture.md)
+Cordis 内核与配套插件以**源码内嵌**方式放在 `vendor/`，仓库自己拥有框架层，不依赖 npm 上的同名包。旧版手写微内核已移除，历史见 git 记录。
 
-## 快速运行
+## 结构
 
-Node.js 22.19+，在项目根目录执行。测试环境为 Node.js 24。
+```
+cordis.yml            应用配置树：每个插件一行
+src/main.js           入口：文件服务 → 加载配置树 → settle
+plugins/hello.js      示例插件：服务 / 事件 / 可逆副作用
+cordis.test.yml       测试用配置树
+test/smoke.test.js    冒烟测试
+vendor/               内嵌的 Cordis 与配套插件（源码 + 构建产物）
+  cordis/             4.0.0-rc.15
+  spec/               1.0.0-rc.0
+  group/              2.0.0-rc.0
+  include/            2.0.0-rc.2
+  fs/                 2.0.0-rc.2
+  fs-node/            1.0.0-rc.0
+  hmr/                2.0.0-rc.2
+  server/             2.0.0-rc.1
+  http/               2.0.0-rc.1
+  timer/              2.0.0-rc.1
+```
+
+## 快速开始
+
+Node.js 22.19+（或 24+），在仓库根目录：
 
 ```sh
-npm ci
-npm test
+npm install
 npm start
-npm run demo
-node src/cli.js examples/local.json serve hello
+npm test
 ```
 
-最后一条命令输出本机临时网址。在浏览器打开后点击按钮，按 Ctrl+C 停服。可以把 examples/local.json 的 file 改为自己的可信单文件网页，文件路径相对于工作目录。插件模块路径相对于清单文件。npm run demo 只解析已有 Web 应用入口，不会部署服务。
+`npm start` 会启动 HTTP 服务（默认端口 3140），并装载示例插件。`npm test` 验证：配置树装载 → 服务可用 → 卸载后清空。
 
-## 开发插件
+## 加一个插件
 
-默认导出一个对象。插件 id 和服务名使用小写字母开头，允许数字、点、连字符与下划线。start 可以异步返回，使用 onStop 登记清理函数。
+1. 在 `plugins/` 下写一个模块：
 
 ```js
-export default {
-  id: 'my.assistant',
-  requires: ['apps'],
-  provides: ['assistant'],
-  start({ services }) {
-    return { assistant: { listApps: () => services.apps.list() } }
-  }
+export const name = 'my.plugin'
+export const inject = ['std:timer']
+
+export function apply(ctx, config) {
+  ctx.provide('myService', { hello: () => 'hi' })
+  ctx.on('some/event', (payload) => { /* ... */ })
+  ctx.interval(() => { /* ... */ }, 1000)
 }
 ```
 
-在项目根目录保存为 assistant.js，并在清单的 plugins 数组加入相应路径。也可直接嵌入：
+2. 在 `cordis.yml` 里加一行：
 
-```js
-import { boot } from './src/index.js'
-import assistant from './assistant.js'
-const core = await boot('examples/daily.json')
-try {
-  await core.install([assistant])
-  console.log(core.service('assistant').listApps())
-  await core.uninstall('my.assistant')
-} finally {
-  await core.close()
-}
+```yaml
+- id: my-plugin
+  name: './plugins/my-plugin.js'
 ```
 
-- createKernel() 只创建 Cordis 上下文和生命周期管理器。boot() 额外加载 storage、runtime 和 apps 三个独立服务。安装前检查依赖、循环和重名，卸载时保护仍被依赖的服务。
-- 安装失败按逆序销毁本批次组件。回滚只覆盖已登记的生命周期资源，无法撤销任意外部写入。请等待安装完成再使用服务。插件由清单重新加载，应用登记保存在 DAILY_HOME 指定目录，默认 .daily。仅供单进程使用。
-- examples/web.js 接入已有链接，examples/static.js 按需托管本地单文件 HTML。新增应用类型只需注册 runtime 驱动。样例不做热更新。
-- 本版仅运行本地可信模块、清单和资源。插件拥有宿主 Node 权限。尚无不可信代码隔离、远程安装、酒馆后端部署、跨用户权限、官方桌面或交易功能。不要将示例暴露为公共服务。
+依赖、事件、定时器全部随 fiber 卸载自动回收，不需要手写清理逻辑。
 
-## 许可证
+## 插件与服务的可用接口
 
-MIT。使用 npm 发布的 Cordis 4.0.0-rc.15，依赖版本记录在 package-lock.json。
+- `ctx.provide(name, value)` 提供服务；其他插件 `inject: ['name']` 或 `ctx.get('name')`
+- `ctx.on / ctx.emit / ctx.waterfall / ctx.parallel / ctx.serial / ctx.bail` 类型化事件
+- `ctx.effect(fn)`、`ctx.interval()`、`ctx.timeout()` 可逆副作用
+- 配置错误会定位到 `文件:行:列`
+
+## 热重载
+
+`cordis.yml` 里的 `hmr` 默认 `disabled: true`。开发时改为 `false`，修改 `plugins/` 下的代码会局部重载，其余插件不受影响。
+
+## 关于 vendor
+
+`vendor/` 中的包来自 [cordiverse/cordis](https://github.com/cordiverse/cordis) 同一 commit（rc.15），保留 `src/` 与构建后的 `lib/`，并移除了各包的 `devDependencies`、`scripts` 与 CLI `bin` 字段（本仓库不需要）。要改框架代码，改 `vendor/*/src` 后用上游工具链（yarn + yakumo）重新构建，产物写入对应 `lib/`。
+
+## 边界
+
+- Cordis 4 处于 rc 期，升级前请读上游 changelog
+- 仅支持单进程；插件拥有宿主 Node 权限，只运行可信代码
+- 尚无远程安装、权限隔离与多用户支持
