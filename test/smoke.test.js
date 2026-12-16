@@ -14,6 +14,9 @@ test('配置树装载 → 服务可用 → 卸载清空', async () => {
   const fiber = await ctx.use(Include, { path: './cordis.test.yml' })
   await fiber.ctx[Spec.hostKey].settle()
 
+  assert.ok(ctx.get('std:logger'), 'logger 服务应已提供')
+  assert.ok(ctx.get('std:env'), 'env 服务应已提供')
+
   const hello = ctx.get('hello')
   assert.ok(hello, 'hello 服务应已提供')
   assert.equal(hello.greet('world'), 'Cheems, world!')
